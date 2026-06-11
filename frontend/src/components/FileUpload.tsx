@@ -4,6 +4,7 @@ import { UploadCloud, FileText, X, CheckCircle, Sparkles } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '@clerk/clerk-react';
 import { cn } from '../lib/utils';
+import { usePopup } from '../contexts/PopupContext';
 
 interface FileUploadProps {
   onAnalysisComplete?: (data: any, docId?: string) => void;
@@ -16,6 +17,7 @@ const FileUpload = ({ onAnalysisComplete, onClear }: FileUploadProps) => {
   const [uploadComplete, setUploadComplete] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { getToken } = useAuth();
+  const { toast } = usePopup();
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
     if (acceptedFiles.length > 0) {
@@ -42,11 +44,13 @@ const FileUpload = ({ onAnalysisComplete, onClear }: FileUploadProps) => {
       const token = await getToken();
       const res = await api.uploadDocument(file, token);
       setUploadComplete(true);
+      toast.success('Analysis Complete', 'Your document has been successfully processed.');
       if (onAnalysisComplete && res.analysis) {
         onAnalysisComplete(res.analysis, res.documentId);
       }
     } catch (err: any) {
       setError(err.message || 'Failed to upload document');
+      toast.error('Upload Failed', err.message || 'Could not upload the document.');
     } finally {
       setIsUploading(false);
     }

@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { api } from '../services/api';
 import { useAuth } from '@clerk/clerk-react';
 import ConfirmModal from '../components/ui/ConfirmModal';
+import { usePopup } from '../contexts/PopupContext';
 
 const SkeletonRow = () => (
   <div className="flex items-center justify-between p-4 border-b border-border animate-pulse">
@@ -28,6 +29,7 @@ const Documents = () => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [downloadId, setDownloadId] = useState<string | null>(null);
   const { getToken } = useAuth();
+  const { showLoader, hideLoader, toast } = usePopup();
 
   const fetchDocuments = async () => {
     try {
@@ -58,8 +60,10 @@ const Documents = () => {
       });
       fetchDocuments();
       setDeleteId(null);
+      toast.success('Document Deleted', 'The document has been securely removed.');
     } catch (err) {
       console.error("Error deleting document", err);
+      toast.error('Deletion Failed', 'An error occurred while deleting the document.');
     } finally {
       setIsDeleting(false);
     }
@@ -127,6 +131,7 @@ const Documents = () => {
                   <button 
                     onClick={async () => {
                       setDownloadId(doc._id);
+                      showLoader("Preparing Download...");
                       try {
                         const token = await getToken();
                         const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/reports/download`, {
@@ -158,10 +163,13 @@ const Documents = () => {
                         document.body.appendChild(a);
                         a.click();
                         a.remove();
+                        toast.success('Download Complete', 'Your document is ready.');
                       } catch (e) {
                         console.error('Download failed', e);
+                        toast.error('Download Failed', 'Could not generate report.');
                       } finally {
                         setDownloadId(null);
+                        hideLoader();
                       }
                     }}
                     disabled={downloadId === doc._id}
