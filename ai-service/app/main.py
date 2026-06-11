@@ -1,49 +1,56 @@
-from fastapi import FastAPI, File, UploadFile, HTTPException
-from fastapi.responses import JSONResponse
-import os
+from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 import shutil
-import tempfile
+import os
+
 from .services.ocr_service import extract_text_from_pdf
 from .services.redaction_service import redact_pii
+from .services.llm_service import analyze_loan_document
 
-app = FastAPI(
-    title="LoanSarthi AI - OCR Microservice",
-    description="Microservice for extracting text from loan documents and redacting PII."
+app = FastAPI(title="LoanSarthi AI Service")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
+
+class AnalyzeRequest(BaseModel):
+    redacted_text: str
 
 @app.post("/api/v1/process-document")
 async def process_document(file: UploadFile = File(...)):
-    if not file.filename.lower().endswith('.pdf'):
-        raise HTTPException(status_code=400, detail="Only PDF files are supported.")
-    
-    temp_pdf_path = None
     try:
-        # Save uploaded file to a temporary location
-        fd, temp_pdf_path = tempfile.mkstemp(suffix=".pdf")
-        os.close(fd)
-        
-        with open(temp_pdf_path, "wb") as buffer:
+        # Save temp file
+        temp_file_path = f"temp_{file.filename}"
+        with open(temp_file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
             
-        # 1. Extract Text & Tables via OCR
-        extracted_text = extract_text_from_pdf(temp_pdf_path)
+        # OCR
+        extracted_text = extract_text_from_pdf(temp_file_path)
         
-        # 2. Redact PII (PAN, Aadhaar, etc.)
-        redacted_text, redaction_stats = redact_pii(extracted_text)
+        # Redaction
+        redacted_text, stats = redact_pii(extracted_text)
         
         # Cleanup
-        os.remove(temp_pdf_path)
-        
-        return JSONResponse(content={
-            "status": "success",
-            "filename": file.filename,
-            "redacted_text": redacted_text,
-            "stats": redaction_stats
-        })
-        
+        if os.path.exists(temp_file_path):
+            os.remove(temp_file_path)
+            
+        return {"redacted_text": redacted_text, "stats": stats}
     except Exception as e:
-        if temp_pdf_path and os.path.exists(temp_pdf_path):
-            os.remove(temp_pdf_path)
+        if os.path.exists(temp_file_path):
+            os.remove(temp_file_path)
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/v1/analyze-document")
+async def analyze_document(req: AnalyzeRequest):
+    try:
+        analysis = analyze_loan_document(req.redacted_text)
+        return {"analysis": analysis}
+    except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 if __name__ == "__main__":

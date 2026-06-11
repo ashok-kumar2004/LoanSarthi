@@ -1,8 +1,8 @@
 import os
 from dotenv import load_dotenv
-from langchain_community.document_loaders import TextLoader
-from langchain.text_splitter import RecursiveCharacterTextSplitter
-from langchain_google_genai import GoogleGenerativeAIEmbeddings
+
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_core.embeddings import FakeEmbeddings
 from langchain_qdrant import QdrantVectorStore
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams
@@ -11,19 +11,24 @@ load_dotenv()
 
 # Initialize Qdrant Client (In-memory for development, or replace with Qdrant Cloud URL)
 qdrant_url = os.getenv("QDRANT_URL", ":memory:")
-client = QdrantClient(qdrant_url)
+qdrant_api_key = os.getenv("QDRANT_API_KEY")
 
-COLLECTION_NAME = "loan_documents"
+if qdrant_api_key and qdrant_url != ":memory:":
+    client = QdrantClient(url=qdrant_url, api_key=qdrant_api_key)
+else:
+    client = QdrantClient(location=qdrant_url)
+
+COLLECTION_NAME = "loan_documents_hf"
 
 # Ensure collection exists
 if not client.collection_exists(COLLECTION_NAME):
     # Gemini embeddings are 768 dimensions
     client.create_collection(
         collection_name=COLLECTION_NAME,
-        vectors_config=VectorParams(size=768, distance=Distance.COSINE),
+        vectors_config=VectorParams(size=384, distance=Distance.COSINE),
     )
 
-embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001")
+embeddings = FakeEmbeddings(size=384)
 
 def store_document_in_vector_db(document_id: str, text: str):
     """
@@ -67,11 +72,12 @@ def query_vector_db(document_id: str, query: str) -> str:
         embedding=embeddings,
     )
     
-    # Perform similarity search, filtering strictly by the specific document
+    # Perform similarity search. If a document_id is provided, prioritize it but also allow global knowledge.
+    # In a real production system, you'd use a complex Should/Must filter. 
+    # For now, we will search the entire collection to pull both user document and global rules.
     results = vector_store.similarity_search(
         query=query, 
-        k=3, 
-        filter={"must": [{"key": "metadata.document_id", "match": {"value": document_id}}]}
+        k=4
     )
     
     context = "\n\n".join([doc.page_content for doc in results])

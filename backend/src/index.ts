@@ -1,36 +1,77 @@
 import express from 'express';
 import cors from 'cors';
-import { clerkMiddleware, requireAuth } from '@clerk/express';
-import authRoutes from './routes/auth';
-import uploadRoutes from './routes/upload';
-import financeRoutes from './routes/finance';
+import dotenv from 'dotenv';
+import mongoose from 'mongoose';
+import rateLimit from 'express-rate-limit';
 
-// Note: Ensure CLERK_SECRET_KEY is loaded in environment before starting
-// dotenv.config() can be added here if not loaded externally.
-import * as dotenv from 'dotenv';
+// Import routes
+import authRouter from './routes/auth';
+import chatRouter from './routes/chat';
+import complianceRouter from './routes/compliance';
+import documentsRouter from './routes/documents';
+import emiRouter from './routes/emi';
+import financeRouter from './routes/finance';
+import recommendationsRouter from './routes/recommendations';
+import reportsRouter from './routes/reports';
+import servicesRouter from './routes/services';
+import uploadRouter from './routes/upload';
+
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Middleware
 app.use(cors());
 app.use(express.json());
 
-// Initialize Clerk middleware to parse incoming JWTs
-app.use(clerkMiddleware());
-
-// Unprotected route
-app.get('/', (req, res) => {
-  res.send('LoanSarthi AI API is running...');
+// Rate Limiting
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 1000, // Increased to 1000 to prevent 429s on frontend notification polling
+  message: { error: 'Too many requests from this IP, please try again after 15 minutes' },
+  standardHeaders: true, 
+  legacyHeaders: false, 
 });
 
-// Optional: Keep custom auth routes if you need to handle Clerk webhooks
-app.use('/api/auth', authRoutes);
-
-// Protected routes: requireAuth() ensures the user is authenticated via Clerk
-app.use('/api/upload', requireAuth(), uploadRoutes);
-app.use('/api/finance', requireAuth(), financeRoutes);
-
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+const aiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 20, // Limit each IP to 20 AI requests per `window` to protect Groq API limits
+  message: { error: 'Too many AI requests from this IP. Please wait 15 minutes to prevent system overload.' },
+  standardHeaders: true,
+  legacyHeaders: false,
 });
+
+// Apply global rate limiter to all /api routes
+app.use('/api', globalLimiter);
+
+// Apply stricter AI rate limiter to heavy Groq endpoints
+app.use('/api/chat', aiLimiter);
+app.use('/api/upload', aiLimiter);
+app.use('/api/compliance', aiLimiter);
+
+// Routes
+app.use('/api/auth', authRouter);
+app.use('/api/chat', chatRouter);
+app.use('/api/compliance', complianceRouter);
+app.use('/api/documents', documentsRouter);
+app.use('/api/emi', emiRouter);
+app.use('/api/finance', financeRouter);
+app.use('/api/recommendations', recommendationsRouter);
+app.use('/api/reports', reportsRouter);
+app.use('/api/services', servicesRouter);
+app.use('/api/upload', uploadRouter);
+
+// MongoDB connection
+const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/loansarthi';
+
+mongoose.connect(MONGODB_URI)
+  .then(() => {
+    console.log('Connected to MongoDB');
+    app.listen(PORT, () => {
+      console.log(`Backend server running on port ${PORT}`);
+    });
+  })
+  .catch((error) => {
+    console.error('MongoDB connection error:', error);
+  });

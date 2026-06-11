@@ -6,12 +6,17 @@ import Login from './pages/Login';
 import Chat from './pages/Chat';
 import Compliance from './pages/Compliance';
 import Compare from './pages/Compare';
+import Documents from './pages/Documents';
+import Settings from './pages/Settings';
+import Profile from './pages/Profile';
+import Recommend from './pages/Recommend';
+import Calculators from './pages/Calculators';
 
 function App() {
   return (
     <Router>
       <Routes>
-        <Route path="/login" element={
+        <Route path="/login/*" element={
           <>
             <SignedIn>
               <Navigate to="/" replace />
@@ -35,7 +40,12 @@ function App() {
           <Route index element={<Dashboard />} />
           <Route path="chat" element={<Chat />} />
           <Route path="compliance" element={<Compliance />} />
+          <Route path="calculators" element={<Calculators />} />
           <Route path="compare" element={<Compare />} />
+          <Route path="documents" element={<Documents />} />
+          <Route path="recommend" element={<Recommend />} />
+          <Route path="settings" element={<Settings />} />
+          <Route path="profile" element={<Profile />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

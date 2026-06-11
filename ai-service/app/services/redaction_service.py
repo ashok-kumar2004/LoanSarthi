@@ -20,11 +20,15 @@ def redact_pii(text: str) -> Tuple[str, Dict[str, float]]:
     # Account Number (generic Indian format, usually 9-18 digits)
     account_pattern = re.compile(r'\b\d{9,18}\b')
     
+    # IFSC Code (4 letters, a 0, and 6 alphanumeric characters)
+    ifsc_pattern = re.compile(r'\b[A-Z]{4}0[A-Z0-9]{6}\b', re.IGNORECASE)
+    
     stats = {
         "pan_detected": 0,
         "aadhaar_detected": 0,
         "mobile_detected": 0,
-        "account_detected": 0
+        "account_detected": 0,
+        "ifsc_detected": 0
     }
     
     def count_and_redact(pattern, replacement, stat_key, current_text):
@@ -37,6 +41,7 @@ def redact_pii(text: str) -> Tuple[str, Dict[str, float]]:
     redacted_text = count_and_redact(pan_pattern, "[REDACTED_PAN]", "pan_detected", text)
     redacted_text = count_and_redact(aadhaar_pattern, "[REDACTED_AADHAAR]", "aadhaar_detected", redacted_text)
     redacted_text = count_and_redact(mobile_pattern, "[REDACTED_MOBILE]", "mobile_detected", redacted_text)
+    redacted_text = count_and_redact(ifsc_pattern, "[REDACTED_IFSC]", "ifsc_detected", redacted_text)
     
     # Note: Run account pattern last to avoid overriding Aadhaar or Mobile logic
     redacted_text = count_and_redact(account_pattern, "[REDACTED_ACCOUNT]", "account_detected", redacted_text)
