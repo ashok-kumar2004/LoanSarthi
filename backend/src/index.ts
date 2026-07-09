@@ -21,8 +21,14 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Middleware
-app.use(cors());
+// Configure CORS for production (Vercel) and local development
+const corsOptions = {
+  origin: process.env.FRONTEND_URL || '*',
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-chat-session-id', 'x-source-chunks'],
+  exposedHeaders: ['x-chat-session-id', 'x-source-chunks'],
+};
+app.use(cors(corsOptions));
 app.use(express.json());
 
 // Rate Limiting
@@ -63,7 +69,7 @@ app.use('/api/services', servicesRouter);
 app.use('/api/upload', uploadRouter);
 
 // MongoDB connection
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/loansarthi';
+const MONGODB_URI = process.env.DATABASE_URL || process.env.MONGODB_URI || 'mongodb://localhost:27017/loansarthi';
 
 mongoose.connect(MONGODB_URI)
   .then(() => {
