@@ -35,7 +35,7 @@ export default function Calculators() {
     try {
       const token = await getToken();
       let endpoint = '/api/emi/basic';
-      let body: any = { amount: principal, rate, tenureMonths: tenureYears * 12 };
+      let body: any = { amount: principal, rate, tenureMonths: Number(tenureYears) * 12 };
 
       if (activeMode === 'foreclosure') {
         endpoint = '/api/emi/closure';
@@ -49,8 +49,8 @@ export default function Calculators() {
       } else if (activeMode === 'whatif') {
         endpoint = '/api/emi/what-if';
         body = { 
-          base: { amount: principal, rate, tenureMonths: tenureYears * 12 },
-          simulated: { rate: newRate, tenureMonths: tenureYears * 12 }
+          base: { amount: principal, rate, tenureMonths: Number(tenureYears) * 12 },
+          simulated: { rate: newRate, tenureMonths: Number(tenureYears) * 12 }
         };
       }
 

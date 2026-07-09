@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import FileUpload from '../components/FileUpload';
-import { TrendingUp, Users, FileCheck, ChevronRight, Sparkles, AlertTriangle, Globe, Loader2, Mail, X, FileText, Volume2, Square, MessageCircle, Share2 } from 'lucide-react';
+import { TrendingUp, Users, FileCheck, ChevronRight, Sparkles, AlertTriangle, Globe, Mail, X, FileText, Volume2, Square, MessageCircle, Share2 } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth, useUser } from '@clerk/clerk-react';
 import { usePopup } from '../contexts/PopupContext';
@@ -174,7 +174,7 @@ const Dashboard = () => {
     setIsSpeaking(true);
 
     // Better splitting: Split on newlines, Hindi purna viram (।), or period ONLY if followed by space.
-    const chunks = textToSpeak.split(/[।\n]+|\.\s+/).map(c => c.trim()).filter(c => c.length > 0);
+    const chunks = textToSpeak.split(/[।\n]+|\.\s+/).map((c: string) => c.trim()).filter((c: string) => c.length > 0);
 
     if (chunks.length === 0) {
       setIsSpeaking(false);

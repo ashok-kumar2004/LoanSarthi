@@ -49,8 +49,7 @@ const Chat = () => {
   const [language, setLanguage] = useState<'auto' | 'en' | 'hi' | 'gu'>('auto');
   const [sourceChunksMap, setSourceChunksMap] = useState<Record<string, string[]>>({});
   
-  const [documents, setDocuments] = useState<{_id: string, name: string}[]>([]);
-  const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
+
   const [alertConfig, setAlertConfig] = useState<{isOpen: boolean, title: string, message: string, type: 'success' | 'error' | 'info'}>({
     isOpen: false, title: '', message: '', type: 'info'
   });

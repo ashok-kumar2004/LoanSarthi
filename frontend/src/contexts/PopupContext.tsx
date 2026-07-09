@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, ReactNode, useCallback } from 'react';
+import { createContext, useContext, useState, type ReactNode, useCallback } from 'react';
 import GlobalLoader from '../components/ui/GlobalLoader';
 import ToastContainer, { type Toast } from '../components/ui/ToastContainer';
 

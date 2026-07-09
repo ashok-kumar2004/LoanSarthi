@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Check, ShieldAlert, ShieldCheck, Calculator, Building, Landmark, Loader2, Globe } from 'lucide-react';
+import { Check, ShieldCheck, Calculator, Building, Landmark, Loader2, Globe } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 export type BankId = 'sbi' | 'hdfc' | 'icici' | 'axis' | 'kotak';
