@@ -68,6 +68,15 @@ app.use('/api/reports', reportsRouter);
 app.use('/api/services', servicesRouter);
 app.use('/api/upload', uploadRouter);
 
+// Health check endpoint for the root URL
+app.get('/', (req, res) => {
+  res.status(200).json({
+    status: 'success',
+    message: 'Welcome to the LoanSarthi Backend API! The server is running perfectly. 🚀',
+    version: '1.0.0'
+  });
+});
+
 // MongoDB connection
 const MONGODB_URI = process.env.DATABASE_URL || process.env.MONGODB_URI || 'mongodb://localhost:27017/loansarthi';
 
